@@ -3,7 +3,11 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from desh_bot.locales import LOCALES, Locale
 
 
-def main_menu(locale: Locale, human_contact_url: str) -> InlineKeyboardMarkup:
+def main_menu(
+    locale: Locale,
+    human_contact_url: str,
+    website_url: str,
+) -> InlineKeyboardMarkup:
     rows = [
         [
             InlineKeyboardButton(
@@ -20,19 +24,15 @@ def main_menu(locale: Locale, human_contact_url: str) -> InlineKeyboardMarkup:
             "translator",
         )
     ]
-    rows.append(
-        [
-            InlineKeyboardButton(
-                text=locale.contact_button,
-                url=human_contact_url,
-            )
-            if human_contact_url
-            else InlineKeyboardButton(
-                text=locale.contact_button,
-                callback_data="contact:human",
-            )
-        ]
-    )
+    links = []
+    if human_contact_url:
+        links.append(
+            InlineKeyboardButton(text=locale.contact_button, url=human_contact_url)
+        )
+    if website_url:
+        links.append(InlineKeyboardButton(text=locale.website_button, url=website_url))
+    if links:
+        rows.append(links)
     rows.append(
         [
             InlineKeyboardButton(

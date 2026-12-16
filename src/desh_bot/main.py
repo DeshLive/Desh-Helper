@@ -37,7 +37,11 @@ def create_router(
         locale = get_locale(language)
         await message.answer(
             f"{locale.welcome}\n\n{locale.privacy_notice}",
-            reply_markup=main_menu(locale, settings.human_contact_url),
+            reply_markup=main_menu(
+                locale,
+                settings.human_contact_url,
+                settings.website_url,
+            ),
         )
 
     @router.message(Command("menu"))
@@ -45,7 +49,11 @@ def create_router(
         locale = get_locale(language_for(message.from_user.id))
         await message.answer(
             locale.menu_title,
-            reply_markup=main_menu(locale, settings.human_contact_url),
+            reply_markup=main_menu(
+                locale,
+                settings.human_contact_url,
+                settings.website_url,
+            ),
         )
 
     @router.message(Command("language"))
@@ -85,7 +93,11 @@ def create_router(
         await callback.answer()
         await callback.message.answer(
             locale.menu_title,
-            reply_markup=main_menu(locale, settings.human_contact_url),
+            reply_markup=main_menu(
+                locale,
+                settings.human_contact_url,
+                settings.website_url,
+            ),
         )
 
     @router.callback_query(F.data.startswith("section:"))
@@ -99,7 +111,9 @@ def create_router(
         locale = get_locale(language_for(user_id))
         await callback.answer()
         await callback.message.answer(
-            locale.input_hint,
+            f"▶ {locale.sections[section]}\n"
+            f"{locale.section_descriptions[section]}\n\n"
+            f"{locale.input_hint}",
             reply_markup=back_to_menu(locale),
         )
 
@@ -109,12 +123,6 @@ def create_router(
         locale = get_locale(language_for(callback.from_user.id))
         await callback.answer()
         await callback.message.answer(locale.history_cleared)
-
-    @router.callback_query(F.data == "contact:human")
-    async def contact_unavailable(callback: CallbackQuery) -> None:
-        locale = get_locale(language_for(callback.from_user.id))
-        await callback.answer()
-        await callback.message.answer(locale.contact_unavailable)
 
     @router.callback_query(F.data == "help:show")
     async def help_button(callback: CallbackQuery) -> None:

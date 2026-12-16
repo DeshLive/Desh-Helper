@@ -2,21 +2,24 @@
 
 DESH is a multilingual Telegram assistant for teenagers. This first increment
 provides a working bot foundation: English, Russian, Ukrainian, and Polish
-menus; AI chat with section-specific guidance; short-lived conversation
-context; chat clearing; and an optional link to contact the creator.
+menus; a cyberpunk-inspired chat interface; AI chat with section-specific
+guidance; short-lived conversation context; chat clearing; and direct links to
+the DESH website and creator.
 
 ## Requirements
 
 - Python 3.11+
 - A Telegram bot token from [@BotFather](https://t.me/BotFather)
-- An API key for an OpenAI-compatible chat completions provider
+- A Google AI Studio API key (or another OpenAI-compatible chat completions provider)
 
 ## Run locally
 
 1. Create and activate a virtual environment.
 2. Install the project: `python -m pip install -e .`.
 3. Copy `.env.example` to `.env` and set `BOT_TOKEN` and `AI_API_KEY`.
-4. Optionally set `AI_API_URL`, `AI_MODEL`, and `HUMAN_CONTACT_URL`.
+4. The example environment file is preset for Google AI Studio and the DESH
+   website/contact. Set `AI_API_URL`, `AI_MODEL`, `HUMAN_CONTACT_URL`, or
+   `WEBSITE_URL` only if you want to override those defaults.
 5. In Bash, load the variables and run the bot:
 
    ```sh
@@ -41,8 +44,9 @@ Run the tests with `python -m unittest discover -s tests -v`.
 - The bot is not a medical, mental-health, or emergency service. When immediate
   danger is mentioned, its instructions encourage contacting local emergency
   services and a trusted adult.
-- The human-contact button is only useful after `HUMAN_CONTACT_URL` is set.
-  Configure it with a public Telegram link, such as `https://t.me/your_username`.
+- The menu links to `@desh_contact` and `https://desh-website.netlify.app` by
+  default. Configure a different destination with `HUMAN_CONTACT_URL` or
+  `WEBSITE_URL`.
 
 This is an early MVP foundation, not a substitute for a safeguarding review
 before inviting minors to use the bot.

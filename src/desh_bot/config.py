@@ -9,6 +9,7 @@ class Settings:
     ai_api_url: str
     ai_model: str
     human_contact_url: str
+    website_url: str
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -21,8 +22,15 @@ class Settings:
             ai_api_key=os.getenv("AI_API_KEY", "").strip(),
             ai_api_url=os.getenv(
                 "AI_API_URL",
-                "https://api.openai.com/v1/chat/completions",
+                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
             ).strip(),
-            ai_model=os.getenv("AI_MODEL", "gpt-4o-mini").strip(),
-            human_contact_url=os.getenv("HUMAN_CONTACT_URL", "").strip(),
+            ai_model=os.getenv("AI_MODEL", "models/gemini-3.5-flash-lite").strip(),
+            human_contact_url=os.getenv(
+                "HUMAN_CONTACT_URL",
+                "https://t.me/desh_contact",
+            ).strip(),
+            website_url=os.getenv(
+                "WEBSITE_URL",
+                "https://desh-website.netlify.app",
+            ).strip(),
         )
