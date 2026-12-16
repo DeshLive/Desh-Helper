@@ -67,6 +67,15 @@ create table if not exists public.community_quiz_results (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.community_ai_requests (
+  id bigint generated always as identity primary key,
+  user_id bigint not null,
+  requested_at timestamptz not null default now()
+);
+
+create index if not exists community_ai_requests_user_time
+  on public.community_ai_requests (user_id, requested_at desc);
+
 alter table public.community_profiles enable row level security;
 alter table public.community_friendships enable row level security;
 alter table public.community_blocks enable row level security;
@@ -74,6 +83,7 @@ alter table public.community_reports enable row level security;
 alter table public.community_clans enable row level security;
 alter table public.community_clan_members enable row level security;
 alter table public.community_quiz_results enable row level security;
+alter table public.community_ai_requests enable row level security;
 
 create or replace function public.community_action(
   p_actor bigint,
@@ -292,7 +302,42 @@ begin
 end;
 $$;
 
+create or replace function public.allow_community_ai_request(p_user_id bigint)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_minute_count integer;
+  v_day_count integer;
+begin
+  if p_user_id is null or p_user_id <= 0 then
+    raise exception 'Invalid user';
+  end if;
+
+  perform pg_advisory_xact_lock(p_user_id);
+  select count(*) filter (where requested_at >= now() - interval '1 minute'),
+         count(*)
+    into v_minute_count, v_day_count
+    from community_ai_requests
+    where user_id = p_user_id
+      and requested_at >= now() - interval '1 day';
+
+  if v_minute_count >= 8 or v_day_count >= 100 then
+    return false;
+  end if;
+
+  insert into community_ai_requests (user_id) values (p_user_id);
+  delete from community_ai_requests
+    where user_id = p_user_id and requested_at < now() - interval '1 day';
+  return true;
+end;
+$$;
+
 revoke all on function public.community_action(bigint, text, jsonb) from public, anon, authenticated;
 revoke all on function public.record_community_quiz_score(bigint, text, integer, integer) from public, anon, authenticated;
+revoke all on function public.allow_community_ai_request(bigint) from public, anon, authenticated;
 grant execute on function public.community_action(bigint, text, jsonb) to service_role;
 grant execute on function public.record_community_quiz_score(bigint, text, integer, integer) to service_role;
+grant execute on function public.allow_community_ai_request(bigint) to service_role;

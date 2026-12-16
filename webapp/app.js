@@ -11,6 +11,10 @@ const copy = {
     creator: "Creator",
     comingSoon: "SOON",
     outsideTelegram: "Open this page inside Telegram to use DESH buttons.",
+    chatIntro: "Ask a question to get started. Avoid sharing private or identifying details.",
+    chatPlaceholder: "Write a message…",
+    send: "Send",
+    thinking: "DESH is thinking…",
     portals: [
       ["assistant", "⚡", "AI Assistant", "Everyday questions and ideas."],
       ["education", "📚", "Study Zone", "Learn it step by step."],
@@ -37,6 +41,10 @@ const copy = {
     creator: "Создатель",
     comingSoon: "СКОРО",
     outsideTelegram: "Открой эту страницу внутри Telegram, чтобы пользоваться кнопками DESH.",
+    chatIntro: "Напиши вопрос, чтобы начать. Не отправляй личные данные и сведения, по которым тебя можно узнать.",
+    chatPlaceholder: "Напиши сообщение…",
+    send: "Отправить",
+    thinking: "DESH думает…",
     portals: [
       ["assistant", "⚡", "ИИ-помощник", "Повседневные вопросы и идеи."],
       ["education", "📚", "Учёба", "Разберём тему шаг за шагом."],
@@ -63,6 +71,10 @@ const copy = {
     creator: "Творець",
     comingSoon: "СКОРО",
     outsideTelegram: "Відкрий цю сторінку в Telegram, щоб користуватися кнопками DESH.",
+    chatIntro: "Постав запитання, щоб почати. Не надсилай особисті дані та інформацію, за якою тебе можна впізнати.",
+    chatPlaceholder: "Напиши повідомлення…",
+    send: "Надіслати",
+    thinking: "DESH думає…",
     portals: [
       ["assistant", "⚡", "ШІ-помічник", "Щоденні запитання та ідеї."],
       ["education", "📚", "Навчання", "Розберемо тему крок за кроком."],
@@ -89,6 +101,10 @@ const copy = {
     creator: "Twórca",
     comingSoon: "WKRÓTCE",
     outsideTelegram: "Otwórz tę stronę w Telegramie, aby korzystać z przycisków DESH.",
+    chatIntro: "Zadaj pytanie, aby zacząć. Nie udostępniaj prywatnych ani identyfikujących danych.",
+    chatPlaceholder: "Napisz wiadomość…",
+    send: "Wyślij",
+    thinking: "DESH myśli…",
     portals: [
       ["assistant", "⚡", "Asystent AI", "Codzienne pytania i pomysły."],
       ["education", "📚", "Nauka", "Poznaj temat krok po kroku."],
@@ -163,6 +179,10 @@ let communityState = null;
 let communityError = null;
 let currentTab = "leaderboard";
 let selectedAvatar = "comet";
+const chatSections = ["assistant", "education", "relationships", "space", "tools", "translator"];
+const chatHistories = Object.fromEntries(chatSections.map((id) => [id, []]));
+const chatBusy = new Set();
+let activeChatSection = null;
 
 document.documentElement.lang = language;
 document.querySelectorAll("[data-copy]").forEach((element) => {
@@ -213,6 +233,10 @@ function showPage(title) {
 }
 
 async function openPortal(id) {
+  if (chatSections.includes(id)) {
+    openChat(id);
+    return;
+  }
   if (id === "profile") {
     showPage(labels.profile);
     await loadCommunity();
@@ -226,8 +250,7 @@ async function openPortal(id) {
     renderCommunity();
     return;
   }
-  if (id === "quiz" || id === "assistant" || id === "education" ||
-      id === "relationships" || id === "space" || id === "tools" || id === "translator") {
+  if (id === "quiz") {
     if (telegram?.openTelegramLink) {
       telegram.openTelegramLink(`https://t.me/deshhelperbot?start=${id === "quiz" ? "quiz" : `section_${id}`}`);
       return;
@@ -241,6 +264,79 @@ async function openPortal(id) {
   }
   if (!telegram) showToast(text.outsideTelegram);
   else showToast(labels.failed);
+}
+
+function openChat(section) {
+  activeChatSection = section;
+  const portal = text.portals.find(([id]) => id === section);
+  showPage(portal?.[2] || labels.profile);
+  renderChat(section);
+}
+
+function renderChat(section) {
+  viewContent.replaceChildren();
+  const portal = text.portals.find(([id]) => id === section);
+  viewContent.append(node("h2", "view-title", portal?.[2] || labels.profile));
+  const messages = node("div", "chat-messages");
+  if (!chatHistories[section].length) {
+    messages.append(node("p", "muted-copy chat-intro", text.chatIntro));
+  } else {
+    chatHistories[section].forEach((message) => {
+      const line = node("div", `chat-line ${message.role === "user" ? "from-user" : "from-desh"}`);
+      line.textContent = message.content;
+      messages.append(line);
+    });
+  }
+  if (chatBusy.has(section)) messages.append(node("p", "muted-copy", text.thinking));
+  viewContent.append(messages);
+
+  const form = node("form", "chat-form");
+  const input = node("textarea", "chat-input");
+  input.name = "message";
+  input.required = true;
+  input.maxLength = 2000;
+  input.rows = 3;
+  input.placeholder = text.chatPlaceholder;
+  input.disabled = chatBusy.has(section);
+  const send = node("button", "primary-button", text.send);
+  send.type = "submit";
+  send.disabled = chatBusy.has(section);
+  form.append(input, send);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (message) void sendChatMessage(section, message);
+  });
+  viewContent.append(form);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+async function sendChatMessage(section, content) {
+  const history = chatHistories[section];
+  while (history.length >= 11) history.shift();
+  history.push({ role: "user", content });
+  chatBusy.add(section);
+  renderChat(section);
+  try {
+    const result = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        initData: telegram?.initData,
+        section,
+        messages: history,
+      }),
+    });
+    const data = await result.json().catch(() => ({}));
+    if (!result.ok) throw new Error(data.error || labels.failed);
+    history.push({ role: "assistant", content: data.reply });
+  } catch (error) {
+    history.pop();
+    showToast(error.message || labels.failed);
+  } finally {
+    chatBusy.delete(section);
+    if (activeChatSection === section) renderChat(section);
+  }
 }
 
 async function loadCommunity() {

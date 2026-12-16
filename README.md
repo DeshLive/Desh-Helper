@@ -63,19 +63,24 @@ Create a Supabase project, run `supabase/community.sql` in its SQL editor, then
 set these environment variables:
 
 - In Netlify, set `BOT_TOKEN`, `SUPABASE_URL`, and
-  `SUPABASE_SERVICE_ROLE_KEY` for the Functions runtime, then redeploy. The
-  service-role key must remain server-side and must never be added to the
-  `webapp/` files.
+  `SUPABASE_SERVICE_ROLE_KEY` for the Functions runtime. To use the in-app AI
+  chat, also set `AI_API_KEY`; optionally copy `AI_API_URL` and `AI_MODEL` from
+  `.env.example`. The service-role key and AI key must remain server-side and
+  must never be added to the `webapp/` files. Then redeploy.
 - In the bot host, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to save
   completed quiz scores. The bot can continue running without these optional
   values, but leaderboard scores will not be recorded.
 
-Telegram Mini App `initData` is verified by the Netlify function before any
-community operation. Profiles use a chosen nickname and preset avatar; public
-leaderboard visibility is off by default. Friends can be blocked and reported.
-The Mini App does not upload profile photos or expose Telegram names/usernames
-to other players. If Telegram requests domain configuration, follow the prompt
-in @BotFather for the deployed domain.
+Telegram Mini App `initData` is verified by Netlify Functions before community
+or AI operations. The in-app AI chat sends up to six recent messages to the
+configured AI provider and keeps its conversation only in browser memory. A
+Supabase per-user limit caps chat at 8 requests per minute and 100 per day.
+Run the updated `supabase/community.sql` to add its rate-limit function.
+Profiles use a chosen nickname and preset avatar; public leaderboard visibility
+is off by default. Friends can be blocked and reported. The Mini App does not
+upload profile photos or expose Telegram names/usernames to other players. If
+Telegram requests domain configuration, follow the prompt in @BotFather for the
+deployed domain.
 
 ## Current scope and privacy
 
