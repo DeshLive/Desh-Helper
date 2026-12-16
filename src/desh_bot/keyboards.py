@@ -1,5 +1,6 @@
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from desh_bot.feedback import feedback_text
 from desh_bot.locales import LOCALES, Locale
 from desh_bot.quizzes import quiz_labels
 
@@ -30,6 +31,14 @@ def main_menu(
             InlineKeyboardButton(
                 text=quiz_labels(locale_code_for(locale))["button"],
                 callback_data="quiz:menu",
+            )
+        ]
+    )
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text=feedback_text(locale_code_for(locale))["button"],
+                callback_data="feedback:start",
             )
         ]
     )
@@ -124,6 +133,19 @@ def quiz_result_buttons(quiz_id: str, language: str) -> InlineKeyboardMarkup:
                     text=labels["back"],
                     callback_data="menu:show",
                 ),
+            ]
+        ]
+    )
+
+
+def feedback_cancel_button(language: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=feedback_text(language)["cancel"],
+                    callback_data="feedback:cancel",
+                )
             ]
         ]
     )

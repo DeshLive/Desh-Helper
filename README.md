@@ -10,6 +10,9 @@ The quiz arcade includes short math, geography, English, and DESH-interest
 challenges with answer explanations and scores. The public DESH quiz is limited
 to the creator's general interests (business, programming, motorcycles, and
 favorite games); it deliberately excludes birthdays and names of friends or family.
+The anonymous feedback form sends text to the configured creator ID without
+including the sender's name or username. Telegram ID is processed in memory for
+delivery and a per-process rate limit; feedback text is not stored by the bot.
 
 ## Requirements
 
@@ -25,7 +28,10 @@ favorite games); it deliberately excludes birthdays and names of friends or fami
 4. The example environment file is preset for Google AI Studio and the DESH
    website/contact. Set `AI_API_URL`, `AI_MODEL`, `HUMAN_CONTACT_URL`, or
    `WEBSITE_URL` only if you want to override those defaults.
-5. In Bash, load the variables and run the bot:
+5. To receive anonymous feedback, message the bot privately with `/myid`, start
+   the bot from your creator account, and set `CREATOR_TELEGRAM_ID` to that
+   numeric ID in the environment. Leave it empty to disable feedback delivery.
+6. In Bash, load the variables and run the bot:
 
    ```sh
    set -a
@@ -39,6 +45,8 @@ The bot does not load `.env` automatically. Keep real credentials out of GitHub.
 Run the tests with `python -m unittest discover -s tests -v`.
 
 Open the quiz arcade from the main menu or use `/quiz`.
+Use `/myid` in a private chat to see your Telegram ID and `/cancel` to stop
+writing anonymous feedback.
 
 ## Current scope and privacy
 

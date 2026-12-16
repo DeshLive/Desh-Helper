@@ -1,6 +1,9 @@
+import os
 import unittest
+from unittest.mock import patch
 
-
+from desh_bot.config import Settings
+from desh_bot.feedback import FEEDBACK_TEXT, feedback_text
 from desh_bot.keyboards import main_menu, question_options, quiz_menu
 from desh_bot.locales import LOCALES, section_prompt
 from desh_bot.quizzes import QUIZ_LABELS, QUIZZES, questions_for
@@ -41,6 +44,9 @@ class LocaleTests(unittest.TestCase):
         )
         buttons = [button for row in menu.inline_keyboard for button in row]
         urls = {button.url for button in buttons if button.url}
+        callback_data = {
+            button.callback_data for button in buttons if button.callback_data
+        }
         self.assertEqual(
             urls,
             {
@@ -48,6 +54,7 @@ class LocaleTests(unittest.TestCase):
                 "https://desh-website.netlify.app",
             },
         )
+        self.assertIn("feedback:start", callback_data)
 
     def test_quizzes_are_complete_and_answers_are_valid(self):
         self.assertEqual(set(QUIZZES), {"math", "geography", "english", "desh"})
@@ -62,6 +69,10 @@ class LocaleTests(unittest.TestCase):
                     self.assertTrue(question.prompt)
                     self.assertTrue(question.explanation)
         self.assertEqual(set(QUIZ_LABELS), set(LOCALES))
+        self.assertEqual(set(FEEDBACK_TEXT), set(LOCALES))
+        self.assertTrue(
+            all("prompt" in feedback_text(language) for language in LOCALES)
+        )
         for language in LOCALES:
             category_buttons = [
                 button
@@ -92,6 +103,23 @@ class LocaleTests(unittest.TestCase):
             self.assertNotIn("birthday", prompts)
             self.assertNotIn("girlfriend", prompts)
             self.assertNotIn("sister", prompts)
+
+    def test_creator_id_is_optional_and_validated(self):
+        with patch.dict(os.environ, {"BOT_TOKEN": "test-token"}, clear=True):
+            self.assertIsNone(Settings.from_env().creator_telegram_id)
+        with patch.dict(
+            os.environ,
+            {"BOT_TOKEN": "test-token", "CREATOR_TELEGRAM_ID": "123456"},
+            clear=True,
+        ):
+            self.assertEqual(Settings.from_env().creator_telegram_id, 123456)
+        with patch.dict(
+            os.environ,
+            {"BOT_TOKEN": "test-token", "CREATOR_TELEGRAM_ID": "not-an-id"},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "CREATOR_TELEGRAM_ID"):
+                Settings.from_env()
 
 
 if __name__ == "__main__":

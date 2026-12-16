@@ -1,21 +1,25 @@
 import asyncio
 import logging
+import time
 
 import aiohttp
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.filters import Command, CommandStart
+from aiogram.exceptions import TelegramAPIError
 from aiogram.types import CallbackQuery, Message
 
 from desh_bot.ai_client import AIServiceError, get_ai_reply
 from desh_bot.config import Settings
 from desh_bot.keyboards import (
     back_to_menu,
+    feedback_cancel_button,
     language_menu,
     main_menu,
     question_options,
     quiz_menu,
     quiz_result_buttons,
 )
+from desh_bot.feedback import feedback_text
 from desh_bot.locales import (
     DEFAULT_LANGUAGE,
     LOCALES,
@@ -25,6 +29,8 @@ from desh_bot.locales import (
 from desh_bot.quizzes import questions_for, quiz_labels
 
 MAX_CONTEXT_MESSAGES = 12
+MAX_FEEDBACK_LENGTH = 1000
+FEEDBACK_COOLDOWN_SECONDS = 60
 
 
 def create_router(
@@ -36,6 +42,8 @@ def create_router(
     sections: dict[int, str] = {}
     conversations: dict[int, list[dict[str, str]]] = {}
     quiz_sessions: dict[int, tuple[str, int, int]] = {}
+    feedback_pending: set[int] = set()
+    feedback_last_sent: dict[int, float] = {}
 
     def language_for(user_id: int) -> str:
         return languages.get(user_id, DEFAULT_LANGUAGE)
@@ -72,6 +80,22 @@ def create_router(
             quiz_labels(language)["menu"],
             reply_markup=quiz_menu(language),
         )
+
+    @router.message(Command("myid"))
+    async def show_telegram_id(message: Message) -> None:
+        if message.chat.type != "private":
+            await message.answer("For privacy, use /myid in a private chat with the bot.")
+            return
+        texts = feedback_text(language_for(message.from_user.id))
+        await message.answer(
+            texts["my_id"].format(user_id=message.from_user.id)
+        )
+
+    @router.message(Command("cancel"))
+    async def cancel_feedback(message: Message) -> None:
+        feedback_pending.discard(message.from_user.id)
+        texts = feedback_text(language_for(message.from_user.id))
+        await message.answer(texts["cancelled"])
 
     @router.message(Command("language"))
     async def choose_language(message: Message) -> None:
@@ -160,6 +184,36 @@ def create_router(
                 settings.website_url,
             ),
         )
+
+    @router.callback_query(F.data == "feedback:start")
+    async def start_feedback(callback: CallbackQuery) -> None:
+        user_id = callback.from_user.id
+        language = language_for(user_id)
+        texts = feedback_text(language)
+        if callback.message.chat.type != "private":
+            await callback.answer("Open a private chat with DESH to send feedback.", show_alert=True)
+            return
+        if settings.creator_telegram_id is None:
+            await callback.answer()
+            await callback.message.answer(texts["not_configured"])
+            return
+        last_sent = feedback_last_sent.get(user_id, 0)
+        if time.monotonic() - last_sent < FEEDBACK_COOLDOWN_SECONDS:
+            await callback.answer(texts["rate_limited"], show_alert=True)
+            return
+        feedback_pending.add(user_id)
+        await callback.answer()
+        await callback.message.answer(
+            texts["prompt"],
+            reply_markup=feedback_cancel_button(language),
+        )
+
+    @router.callback_query(F.data == "feedback:cancel")
+    async def cancel_feedback_button(callback: CallbackQuery) -> None:
+        feedback_pending.discard(callback.from_user.id)
+        texts = feedback_text(language_for(callback.from_user.id))
+        await callback.answer()
+        await callback.message.answer(texts["cancelled"])
 
     @router.callback_query(F.data == "quiz:menu")
     async def quiz_menu_callback(callback: CallbackQuery) -> None:
@@ -261,6 +315,30 @@ def create_router(
         user_id = message.from_user.id
         language = language_for(user_id)
         locale = get_locale(language)
+        if user_id in feedback_pending:
+            text = message.text.strip()
+            feedback = feedback_text(language)
+            if len(text) > MAX_FEEDBACK_LENGTH:
+                await message.answer(feedback["too_long"])
+                return
+            if settings.creator_telegram_id is None:
+                feedback_pending.discard(user_id)
+                await message.answer(feedback["not_configured"])
+                return
+            feedback_pending.discard(user_id)
+            try:
+                await message.bot.send_message(
+                    settings.creator_telegram_id,
+                    f"💭 Anonymous DESH feedback\n\n{text}",
+                )
+            except TelegramAPIError:
+                logging.exception("Anonymous feedback delivery failed")
+                await message.answer(feedback["delivery_failed"])
+                return
+            feedback_last_sent[user_id] = time.monotonic()
+            await message.answer(feedback["sent"])
+            return
+
         conversation = conversations.setdefault(user_id, [])
         messages = [
             {"role": "system", "content": section_prompt(sections.get(user_id, "assistant"), language)},
