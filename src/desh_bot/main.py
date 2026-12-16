@@ -5,11 +5,12 @@ import time
 
 import aiohttp
 from aiogram import Bot, Dispatcher, F, Router
-from aiogram.filters import Command, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import CallbackQuery, Message
 
 from desh_bot.ai_client import AIServiceError, get_ai_reply
+from desh_bot.community import record_quiz_score
 from desh_bot.config import Settings
 from desh_bot.keyboards import (
     back_to_menu,
@@ -50,9 +51,27 @@ def create_router(
         return languages.get(user_id, DEFAULT_LANGUAGE)
 
     @router.message(CommandStart())
-    async def start(message: Message) -> None:
-        language = language_for(message.from_user.id)
+    async def start(message: Message, command: CommandObject) -> None:
+        user_id = message.from_user.id
+        language = language_for(user_id)
         locale = get_locale(language)
+        if command.args == "quiz":
+            await message.answer(
+                quiz_labels(language)["menu"],
+                reply_markup=quiz_menu(language),
+            )
+            return
+        if command.args and command.args.startswith("section_"):
+            section = command.args.removeprefix("section_")
+            if section in LOCALES[DEFAULT_LANGUAGE].sections:
+                sections[user_id] = section
+                await message.answer(
+                    f"▶ {locale.sections[section]}\n"
+                    f"{locale.section_descriptions[section]}\n\n"
+                    f"{locale.input_hint}",
+                    reply_markup=back_to_menu(locale),
+                )
+                return
         await message.answer(
             f"{locale.welcome}\n\n{locale.privacy_notice}",
             reply_markup=main_menu(
@@ -334,6 +353,19 @@ def create_router(
         )
         if next_index >= len(questions):
             quiz_sessions.pop(user_id, None)
+            if settings.supabase_url and settings.supabase_service_role_key:
+                try:
+                    await record_quiz_score(
+                        session,
+                        settings.supabase_url,
+                        settings.supabase_service_role_key,
+                        user_id,
+                        quiz_id,
+                        score,
+                        len(questions),
+                    )
+                except (aiohttp.ClientError, TimeoutError):
+                    logging.exception("Could not save completed quiz score")
             await callback.message.answer(
                 f"{feedback}\n\n"
                 f"{labels['result'].format(score=score, total=len(questions))}",

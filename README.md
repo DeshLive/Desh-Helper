@@ -52,13 +52,30 @@ writing anonymous feedback.
 
 ## Telegram Mini App
 
-The static cyberpunk interface is in `webapp/`. Create a **new** Netlify site
-from this GitHub repository; `netlify.toml` publishes only the `webapp/` folder.
-This keeps the existing DESH website untouched. After deployment, set the new
-site's HTTPS URL as `WEBAPP_URL` in the bot's environment and restart the bot.
-The Mini App sends only a selected section or quiz action back to the bot; it
-does not receive chat messages or Telegram credentials. If Telegram requests
-domain configuration, follow the prompt in @BotFather for the deployed domain.
+The cyberpunk interface is in `webapp/`; Netlify publishes this folder and
+serves the community endpoint from `netlify/functions/`. Set the deployed HTTPS
+URL as `WEBAPP_URL` in the bot's environment and restart the bot.
+
+### Community features setup
+
+Profiles, avatar presets, friends, clans, and the leaderboard use Supabase.
+Create a Supabase project, run `supabase/community.sql` in its SQL editor, then
+set these environment variables:
+
+- In Netlify, set `BOT_TOKEN`, `SUPABASE_URL`, and
+  `SUPABASE_SERVICE_ROLE_KEY` for the Functions runtime, then redeploy. The
+  service-role key must remain server-side and must never be added to the
+  `webapp/` files.
+- In the bot host, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to save
+  completed quiz scores. The bot can continue running without these optional
+  values, but leaderboard scores will not be recorded.
+
+Telegram Mini App `initData` is verified by the Netlify function before any
+community operation. Profiles use a chosen nickname and preset avatar; public
+leaderboard visibility is off by default. Friends can be blocked and reported.
+The Mini App does not upload profile photos or expose Telegram names/usernames
+to other players. If Telegram requests domain configuration, follow the prompt
+in @BotFather for the deployed domain.
 
 ## Current scope and privacy
 

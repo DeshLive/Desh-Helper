@@ -146,6 +146,44 @@ class LocaleTests(unittest.TestCase):
                 "https://example.test",
             )
 
+    def test_supabase_credentials_must_be_https_and_configured_together(self):
+        with patch.dict(
+            os.environ,
+            {"BOT_TOKEN": "test-token", "SUPABASE_URL": "https://db.example.test"},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "configured together"):
+                Settings.from_env()
+        with patch.dict(
+            os.environ,
+            {
+                "BOT_TOKEN": "test-token",
+                "SUPABASE_URL": "http://db.example.test",
+                "SUPABASE_SERVICE_ROLE_KEY": "test-key",
+            },
+            clear=True,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "SUPABASE_URL"):
+                Settings.from_env()
+        with patch.dict(
+            os.environ,
+            {
+                "BOT_TOKEN": "test-token",
+                "SUPABASE_URL": "https://db.example.test/",
+                "SUPABASE_SERVICE_ROLE_KEY": "test-key",
+            },
+            clear=True,
+        ):
+            settings = Settings.from_env()
+            self.assertEqual(settings.supabase_url, "https://db.example.test")
+            self.assertEqual(settings.supabase_service_role_key, "test-key")
+
+    def test_supabase_credentials_are_optional_for_existing_bot_setup(self):
+        with patch.dict(os.environ, {"BOT_TOKEN": "test-token"}, clear=True):
+            settings = Settings.from_env()
+            self.assertEqual(settings.supabase_url, "")
+            self.assertEqual(settings.supabase_service_role_key, "")
+
 
 if __name__ == "__main__":
     unittest.main()

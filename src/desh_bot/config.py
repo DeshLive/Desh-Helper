@@ -13,6 +13,8 @@ class Settings:
     website_url: str
     creator_telegram_id: int | None
     webapp_url: str
+    supabase_url: str
+    supabase_service_role_key: str
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -29,6 +31,17 @@ class Settings:
             parsed_url = urlsplit(webapp_url)
             if parsed_url.scheme != "https" or not parsed_url.netloc:
                 raise RuntimeError("WEBAPP_URL must be an HTTPS URL")
+
+        supabase_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+        supabase_service_role_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        if bool(supabase_url) != bool(supabase_service_role_key):
+            raise RuntimeError(
+                "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured together"
+            )
+        if supabase_url:
+            parsed_url = urlsplit(supabase_url)
+            if parsed_url.scheme != "https" or not parsed_url.netloc:
+                raise RuntimeError("SUPABASE_URL must be an HTTPS URL")
 
         return cls(
             bot_token=bot_token,
@@ -48,4 +61,6 @@ class Settings:
             ).strip(),
             creator_telegram_id=int(creator_id_value) if creator_id_value else None,
             webapp_url=webapp_url,
+            supabase_url=supabase_url,
+            supabase_service_role_key=supabase_service_role_key,
         )
