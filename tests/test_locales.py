@@ -41,6 +41,7 @@ class LocaleTests(unittest.TestCase):
             LOCALES["ru"],
             "https://t.me/desh_contact",
             "https://desh-website.netlify.app",
+            "https://desh-mini-app.netlify.app",
         )
         buttons = [button for row in menu.inline_keyboard for button in row]
         urls = {button.url for button in buttons if button.url}
@@ -55,6 +56,12 @@ class LocaleTests(unittest.TestCase):
             },
         )
         self.assertIn("feedback:start", callback_data)
+        mini_app_buttons = [button for button in buttons if button.web_app]
+        self.assertEqual(len(mini_app_buttons), 1)
+        self.assertEqual(
+            mini_app_buttons[0].web_app.url,
+            "https://desh-mini-app.netlify.app",
+        )
 
     def test_quizzes_are_complete_and_answers_are_valid(self):
         self.assertEqual(set(QUIZZES), {"math", "geography", "english", "desh"})
@@ -120,6 +127,24 @@ class LocaleTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(RuntimeError, "CREATOR_TELEGRAM_ID"):
                 Settings.from_env()
+
+    def test_mini_app_url_must_use_https(self):
+        with patch.dict(
+            os.environ,
+            {"BOT_TOKEN": "test-token", "WEBAPP_URL": "http://example.test"},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "WEBAPP_URL"):
+                Settings.from_env()
+        with patch.dict(
+            os.environ,
+            {"BOT_TOKEN": "test-token", "WEBAPP_URL": "https://example.test"},
+            clear=True,
+        ):
+            self.assertEqual(
+                Settings.from_env().webapp_url,
+                "https://example.test",
+            )
 
 
 if __name__ == "__main__":

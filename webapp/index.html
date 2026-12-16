@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#070917">
+    <meta name="description" content="DESH — your world, your place.">
+    <link rel="icon" href="data:,">
+    <title>DESH // Your world</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">D</div>
+          <div>
+            <p class="eyebrow" data-copy="system">DESH // SYSTEM ONLINE</p>
+            <h1>DESH<span class="brand-dot">.</span></h1>
+          </div>
+        </div>
+        <span class="status"><i></i><span data-copy="online">ONLINE</span></span>
+      </header>
+
+      <section class="hero" aria-labelledby="welcome-title">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <p class="eyebrow hero-kicker">YOUR WORLD. YOUR PLACE.</p>
+        <h2 id="welcome-title" data-copy="welcome">Welcome to your world.</h2>
+        <p class="hero-copy" data-copy="intro">
+          Your AI companion for learning, everyday questions, and a little support.
+          Pick a portal to get started.
+        </p>
+        <div class="hero-signal"><span></span><span></span><span></span><span></span></div>
+      </section>
+
+      <section class="portal-section" aria-labelledby="portal-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow" data-copy="directory">PORTAL DIRECTORY</p>
+            <h2 id="portal-title" data-copy="choose">Choose your next move</h2>
+          </div>
+          <span class="section-count">07 <b>/</b> 11</span>
+        </div>
+        <div class="portal-grid" id="portals"></div>
+      </section>
+
+      <aside class="privacy-note">
+        <span aria-hidden="true">◈</span>
+        <p data-copy="privacy">
+          Keep private details private. DESH is AI and isn't a substitute for a
+          trusted adult or professional help.
+        </p>
+      </aside>
+
+      <footer class="footer">
+        <span>DESH © 2026</span>
+        <span class="footer-links">
+          <a href="https://desh-website.netlify.app" target="_blank" rel="noreferrer" data-copy="website">Website</a>
+          <a href="https://t.me/desh_contact" target="_blank" rel="noreferrer" data-copy="creator">Creator</a>
+        </span>
+      </footer>
+      <p class="toast" id="toast" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

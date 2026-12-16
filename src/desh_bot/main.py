@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import time
 
@@ -58,6 +59,7 @@ def create_router(
                 locale,
                 settings.human_contact_url,
                 settings.website_url,
+                settings.webapp_url,
             ),
         )
 
@@ -70,6 +72,7 @@ def create_router(
                 locale,
                 settings.human_contact_url,
                 settings.website_url,
+                settings.webapp_url,
             ),
         )
 
@@ -139,6 +142,7 @@ def create_router(
                 locale,
                 settings.human_contact_url,
                 settings.website_url,
+                settings.webapp_url,
             ),
         )
 
@@ -182,6 +186,7 @@ def create_router(
                 locale,
                 settings.human_contact_url,
                 settings.website_url,
+                settings.webapp_url,
             ),
         )
 
@@ -224,6 +229,44 @@ def create_router(
             quiz_labels(language)["menu"],
             reply_markup=quiz_menu(language),
         )
+
+    @router.message(F.web_app_data)
+    async def handle_webapp_data(message: Message) -> None:
+        try:
+            data = json.loads(message.web_app_data.data)
+        except (json.JSONDecodeError, TypeError):
+            await message.answer("DESH Mini App sent invalid data. Please reopen it.")
+            return
+        if not isinstance(data, dict):
+            await message.answer("DESH Mini App sent invalid data. Please reopen it.")
+            return
+
+        user_id = message.from_user.id
+        language = language_for(user_id)
+        if data.get("type") == "section":
+            section = data.get("id")
+            if (
+                not isinstance(section, str)
+                or section not in LOCALES[DEFAULT_LANGUAGE].sections
+            ):
+                await message.answer("Unknown DESH section. Please reopen the menu.")
+                return
+            sections[user_id] = section
+            locale = get_locale(language)
+            await message.answer(
+                f"▶ {locale.sections[section]}\n"
+                f"{locale.section_descriptions[section]}\n\n"
+                f"{locale.input_hint}",
+                reply_markup=back_to_menu(locale),
+            )
+            return
+        if data.get("type") == "quiz":
+            await message.answer(
+                quiz_labels(language)["menu"],
+                reply_markup=quiz_menu(language),
+            )
+            return
+        await message.answer("Unknown DESH action. Please reopen the menu.")
 
     @router.callback_query(F.data.startswith("quiz:start:"))
     async def start_quiz(callback: CallbackQuery) -> None:

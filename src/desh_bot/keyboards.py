@@ -1,4 +1,4 @@
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 from desh_bot.feedback import feedback_text
 from desh_bot.locales import LOCALES, Locale
@@ -9,6 +9,7 @@ def main_menu(
     locale: Locale,
     human_contact_url: str,
     website_url: str,
+    webapp_url: str,
 ) -> InlineKeyboardMarkup:
     rows = [
         [
@@ -34,6 +35,16 @@ def main_menu(
             )
         ]
     )
+    if webapp_url:
+        rows.insert(
+            0,
+            [
+                InlineKeyboardButton(
+                    text=locale.miniapp_button,
+                    web_app=WebAppInfo(url=webapp_url),
+                )
+            ],
+        )
     rows.append(
         [
             InlineKeyboardButton(

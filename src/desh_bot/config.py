@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 
 @dataclass(frozen=True)
@@ -11,6 +12,7 @@ class Settings:
     human_contact_url: str
     website_url: str
     creator_telegram_id: int | None
+    webapp_url: str
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -21,6 +23,12 @@ class Settings:
         creator_id_value = os.getenv("CREATOR_TELEGRAM_ID", "").strip()
         if creator_id_value and not creator_id_value.isdecimal():
             raise RuntimeError("CREATOR_TELEGRAM_ID must contain only digits")
+
+        webapp_url = os.getenv("WEBAPP_URL", "").strip()
+        if webapp_url:
+            parsed_url = urlsplit(webapp_url)
+            if parsed_url.scheme != "https" or not parsed_url.netloc:
+                raise RuntimeError("WEBAPP_URL must be an HTTPS URL")
 
         return cls(
             bot_token=bot_token,
@@ -39,4 +47,5 @@ class Settings:
                 "https://desh-website.netlify.app",
             ).strip(),
             creator_telegram_id=int(creator_id_value) if creator_id_value else None,
+            webapp_url=webapp_url,
         )

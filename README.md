@@ -4,7 +4,9 @@ DESH is a multilingual Telegram assistant for teenagers. This first increment
 provides a working bot foundation: English, Russian, Ukrainian, and Polish
 menus; a cyberpunk-inspired chat interface; AI chat with section-specific
 guidance; short-lived conversation context; chat clearing; and direct links to
-the DESH website and creator.
+the DESH website and creator. A responsive Telegram Mini App is available in `webapp/`;
+deploy it as a static Netlify site and set its HTTPS URL as `WEBAPP_URL` to
+show the Mini App launch button in Telegram.
 
 The quiz arcade includes short math, geography, English, and DESH-interest
 challenges with answer explanations and scores. The public DESH quiz is limited
@@ -47,6 +49,16 @@ Run the tests with `python -m unittest discover -s tests -v`.
 Open the quiz arcade from the main menu or use `/quiz`.
 Use `/myid` in a private chat to see your Telegram ID and `/cancel` to stop
 writing anonymous feedback.
+
+## Telegram Mini App
+
+The static cyberpunk interface is in `webapp/`. Create a **new** Netlify site
+from this GitHub repository; `netlify.toml` publishes only the `webapp/` folder.
+This keeps the existing DESH website untouched. After deployment, set the new
+site's HTTPS URL as `WEBAPP_URL` in the bot's environment and restart the bot.
+The Mini App sends only a selected section or quiz action back to the bot; it
+does not receive chat messages or Telegram credentials. If Telegram requests
+domain configuration, follow the prompt in @BotFather for the deployed domain.
 
 ## Current scope and privacy
 

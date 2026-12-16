@@ -13,6 +13,7 @@ class Locale:
     clear_button: str
     contact_button: str
     website_button: str
+    miniapp_button: str
     help_button: str
     input_hint: str
     history_cleared: str
@@ -51,6 +52,7 @@ LOCALES: dict[str, Locale] = {
         clear_button="🧹 Clear chat",
         contact_button="💬 Talk to the creator",
         website_button="🖥 DESH Website",
+        miniapp_button="🌌 Open DESH World",
         help_button="ℹ️ Help",
         input_hint="Type your question here. Use /menu to switch sections.",
         history_cleared="Your chat context has been cleared.",
@@ -96,6 +98,7 @@ LOCALES: dict[str, Locale] = {
         clear_button="🧹 Очистить чат",
         contact_button="💬 Написать создателю",
         website_button="🖥 Сайт DESH",
+        miniapp_button="🌌 Открыть мир DESH",
         help_button="ℹ️ Помощь",
         input_hint="Напиши вопрос сообщением. Команда /menu — вернуться к разделам.",
         history_cleared="Контекст переписки очищен.",
@@ -142,6 +145,7 @@ LOCALES: dict[str, Locale] = {
         clear_button="🧹 Очистити чат",
         contact_button="💬 Написати творцю",
         website_button="🖥 Сайт DESH",
+        miniapp_button="🌌 Відкрити світ DESH",
         help_button="ℹ️ Допомога",
         input_hint="Напиши запитання. Команда /menu — повернутися до розділів.",
         history_cleared="Контекст листування очищено.",
@@ -188,6 +192,7 @@ LOCALES: dict[str, Locale] = {
         clear_button="🧹 Wyczyść czat",
         contact_button="💬 Napisz do twórcy",
         website_button="🖥 Strona DESH",
+        miniapp_button="🌌 Otwórz świat DESH",
         help_button="ℹ️ Pomoc",
         input_hint="Napisz pytanie. Użyj /menu, aby wrócić do sekcji.",
         history_cleared="Kontekst rozmowy został wyczyszczony.",
