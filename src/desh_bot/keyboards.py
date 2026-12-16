@@ -1,6 +1,7 @@
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from desh_bot.locales import LOCALES, Locale
+from desh_bot.quizzes import quiz_labels
 
 
 def main_menu(
@@ -24,6 +25,14 @@ def main_menu(
             "translator",
         )
     ]
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text=quiz_labels(locale_code_for(locale))["button"],
+                callback_data="quiz:menu",
+            )
+        ]
+    )
     links = []
     if human_contact_url:
         links.append(
@@ -58,6 +67,64 @@ def language_menu() -> InlineKeyboardMarkup:
                 )
             ]
             for code, locale in LOCALES.items()
+        ]
+    )
+
+
+def locale_code_for(locale: Locale) -> str:
+    return next(
+        (code for code, candidate in LOCALES.items() if candidate == locale),
+        "en",
+    )
+
+
+def quiz_menu(language: str) -> InlineKeyboardMarkup:
+    labels = quiz_labels(language)
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=labels[quiz_id],
+                    callback_data=f"quiz:start:{quiz_id}",
+                )
+            ]
+            for quiz_id in ("math", "geography", "english", "desh")
+        ]
+    )
+
+
+def question_options(
+    quiz_id: str,
+    question_index: int,
+    options: tuple[str, ...],
+) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=option,
+                    callback_data=f"quiz:answer:{quiz_id}:{question_index}:{option_index}",
+                )
+            ]
+            for option_index, option in enumerate(options)
+        ]
+    )
+
+
+def quiz_result_buttons(quiz_id: str, language: str) -> InlineKeyboardMarkup:
+    labels = quiz_labels(language)
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=labels["retry"],
+                    callback_data=f"quiz:start:{quiz_id}",
+                ),
+                InlineKeyboardButton(
+                    text=labels["back"],
+                    callback_data="menu:show",
+                ),
+            ]
         ]
     )
 

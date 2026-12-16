@@ -62,7 +62,7 @@ LOCALES: dict[str, Locale] = {
         ),
         help_text=(
             "⚡ DESH // HELP\nChoose a section from /menu, change language with "
-            "/language, or clear chat context with /clear. Send a message to ask "
+            "/language, play a quiz with /quiz, or clear chat context with /clear. Send a message to ask "
             "for help. For immediate danger, contact local emergency services or "
             "a trusted adult."
         ),
@@ -107,7 +107,8 @@ LOCALES: dict[str, Locale] = {
         ),
         help_text=(
             "⚡ DESH // ПОМОЩЬ\nВыбери раздел через /menu, смени язык командой "
-            "/language или очисти контекст командой /clear. Просто отправь сообщение, "
+            "или тест через /quiz, смени язык командой /language или очисти контекст "
+            "командой /clear. Просто отправь сообщение, "
             "чтобы спросить. При непосредственной опасности обратись в экстренную "
             "службу или к надёжному взрослому."
         ),
@@ -152,7 +153,8 @@ LOCALES: dict[str, Locale] = {
         ),
         help_text=(
             "⚡ DESH // ДОПОМОГА\nОбери розділ через /menu, зміни мову командою "
-            "/language або очисти контекст через /clear. Надішли повідомлення, щоб "
+            "або тест через /quiz, зміни мову командою /language чи очисти контекст "
+            "через /clear. Надішли повідомлення, щоб "
             "поставити запитання. У разі небезпеки звернися до місцевої екстреної "
             "служби або дорослого, якому довіряєш."
         ),
@@ -197,7 +199,8 @@ LOCALES: dict[str, Locale] = {
         ),
         help_text=(
             "⚡ DESH // POMOC\nWybierz sekcję przez /menu, zmień język poleceniem "
-            "/language lub wyczyść kontekst przez /clear. Wyślij wiadomość, aby "
+            "lub quiz przez /quiz, zmień język poleceniem /language albo wyczyść "
+            "kontekst przez /clear. Wyślij wiadomość, aby "
             "zapytać. W bezpośrednim niebezpieczeństwie skontaktuj się z lokalnymi "
             "służbami ratunkowymi lub zaufaną osobą dorosłą."
         ),

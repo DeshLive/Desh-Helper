@@ -6,6 +6,11 @@ menus; a cyberpunk-inspired chat interface; AI chat with section-specific
 guidance; short-lived conversation context; chat clearing; and direct links to
 the DESH website and creator.
 
+The quiz arcade includes short math, geography, English, and DESH-interest
+challenges with answer explanations and scores. The public DESH quiz is limited
+to the creator's general interests (business, programming, motorcycles, and
+favorite games); it deliberately excludes birthdays and names of friends or family.
+
 ## Requirements
 
 - Python 3.11+
@@ -32,6 +37,8 @@ the DESH website and creator.
 The bot does not load `.env` automatically. Keep real credentials out of GitHub.
 
 Run the tests with `python -m unittest discover -s tests -v`.
+
+Open the quiz arcade from the main menu or use `/quiz`.
 
 ## Current scope and privacy
 

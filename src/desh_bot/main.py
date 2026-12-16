@@ -8,13 +8,21 @@ from aiogram.types import CallbackQuery, Message
 
 from desh_bot.ai_client import AIServiceError, get_ai_reply
 from desh_bot.config import Settings
-from desh_bot.keyboards import back_to_menu, language_menu, main_menu
+from desh_bot.keyboards import (
+    back_to_menu,
+    language_menu,
+    main_menu,
+    question_options,
+    quiz_menu,
+    quiz_result_buttons,
+)
 from desh_bot.locales import (
     DEFAULT_LANGUAGE,
     LOCALES,
     get_locale,
     section_prompt,
 )
+from desh_bot.quizzes import questions_for, quiz_labels
 
 MAX_CONTEXT_MESSAGES = 12
 
@@ -27,6 +35,7 @@ def create_router(
     languages: dict[int, str] = {}
     sections: dict[int, str] = {}
     conversations: dict[int, list[dict[str, str]]] = {}
+    quiz_sessions: dict[int, tuple[str, int, int]] = {}
 
     def language_for(user_id: int) -> str:
         return languages.get(user_id, DEFAULT_LANGUAGE)
@@ -54,6 +63,14 @@ def create_router(
                 settings.human_contact_url,
                 settings.website_url,
             ),
+        )
+
+    @router.message(Command("quiz"))
+    async def show_quiz_menu(message: Message) -> None:
+        language = language_for(message.from_user.id)
+        await message.answer(
+            quiz_labels(language)["menu"],
+            reply_markup=quiz_menu(language),
         )
 
     @router.message(Command("language"))
@@ -89,6 +106,7 @@ def create_router(
             await callback.answer("Unknown language", show_alert=True)
             return
         languages[callback.from_user.id] = language
+        quiz_sessions.pop(callback.from_user.id, None)
         locale = get_locale(language)
         await callback.answer()
         await callback.message.answer(
@@ -129,6 +147,114 @@ def create_router(
         locale = get_locale(language_for(callback.from_user.id))
         await callback.answer()
         await callback.message.answer(locale.help_text)
+
+    @router.callback_query(F.data == "menu:show")
+    async def return_to_main_menu(callback: CallbackQuery) -> None:
+        locale = get_locale(language_for(callback.from_user.id))
+        await callback.answer()
+        await callback.message.answer(
+            locale.menu_title,
+            reply_markup=main_menu(
+                locale,
+                settings.human_contact_url,
+                settings.website_url,
+            ),
+        )
+
+    @router.callback_query(F.data == "quiz:menu")
+    async def quiz_menu_callback(callback: CallbackQuery) -> None:
+        language = language_for(callback.from_user.id)
+        quiz_sessions.pop(callback.from_user.id, None)
+        await callback.answer()
+        await callback.message.answer(
+            quiz_labels(language)["menu"],
+            reply_markup=quiz_menu(language),
+        )
+
+    @router.callback_query(F.data.startswith("quiz:start:"))
+    async def start_quiz(callback: CallbackQuery) -> None:
+        quiz_id = callback.data.rsplit(":", maxsplit=1)[1]
+        if quiz_id not in {"math", "geography", "english", "desh"}:
+            await callback.answer("Unknown quiz", show_alert=True)
+            return
+
+        user_id = callback.from_user.id
+        language = language_for(user_id)
+        questions = questions_for(quiz_id, language)
+        quiz_sessions[user_id] = (quiz_id, 0, 0)
+        question = questions[0]
+        text = f"1/{len(questions)}\n\n{question.prompt}"
+        if quiz_id == "desh":
+            text = f"{quiz_labels(language)['desh_note']}\n\n{text}"
+        await callback.answer()
+        await callback.message.answer(
+            text,
+            reply_markup=question_options(quiz_id, 0, question.options),
+        )
+
+    @router.callback_query(F.data.startswith("quiz:answer:"))
+    async def answer_quiz_question(callback: CallbackQuery) -> None:
+        parts = callback.data.split(":")
+        if len(parts) != 5:
+            await callback.answer("Invalid answer", show_alert=True)
+            return
+        _, _, quiz_id, question_value, option_value = parts
+        try:
+            question_index = int(question_value)
+            option_index = int(option_value)
+        except ValueError:
+            await callback.answer("Invalid answer", show_alert=True)
+            return
+
+        user_id = callback.from_user.id
+        session_state = quiz_sessions.get(user_id)
+        if (
+            session_state is None
+            or session_state[0] != quiz_id
+            or session_state[1] != question_index
+        ):
+            language = language_for(user_id)
+            await callback.answer(quiz_labels(language)["stale"], show_alert=True)
+            return
+
+        language = language_for(user_id)
+        labels = quiz_labels(language)
+        questions = questions_for(quiz_id, language)
+        if question_index >= len(questions):
+            await callback.answer(labels["stale"], show_alert=True)
+            return
+        question = questions[question_index]
+        if option_index < 0 or option_index >= len(question.options):
+            await callback.answer("Invalid answer", show_alert=True)
+            return
+
+        score = session_state[2] + int(option_index == question.answer)
+        next_index = question_index + 1
+        await callback.answer()
+        feedback = (
+            f"{labels['correct'] if option_index == question.answer else labels['incorrect']}\n"
+            f"{question.explanation}"
+        )
+        if next_index >= len(questions):
+            quiz_sessions.pop(user_id, None)
+            await callback.message.answer(
+                f"{feedback}\n\n"
+                f"{labels['result'].format(score=score, total=len(questions))}",
+                reply_markup=quiz_result_buttons(quiz_id, language),
+            )
+            return
+
+        quiz_sessions[user_id] = (quiz_id, next_index, score)
+        next_question = questions[next_index]
+        await callback.message.answer(
+            f"{feedback}\n\n{next_index + 1}/{len(questions)}\n\n"
+            f"{next_question.prompt}",
+            reply_markup=question_options(
+                quiz_id,
+                next_index,
+                next_question.options,
+            ),
+        )
 
     @router.message(F.text)
     async def answer_message(message: Message) -> None:
