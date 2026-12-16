@@ -1,0 +1,48 @@
+# DESH
+
+DESH is a multilingual Telegram assistant for teenagers. This first increment
+provides a working bot foundation: English, Russian, Ukrainian, and Polish
+menus; AI chat with section-specific guidance; short-lived conversation
+context; chat clearing; and an optional link to contact the creator.
+
+## Requirements
+
+- Python 3.11+
+- A Telegram bot token from [@BotFather](https://t.me/BotFather)
+- An API key for an OpenAI-compatible chat completions provider
+
+## Run locally
+
+1. Create and activate a virtual environment.
+2. Install the project: `python -m pip install -e .`.
+3. Copy `.env.example` to `.env` and set `BOT_TOKEN` and `AI_API_KEY`.
+4. Optionally set `AI_API_URL`, `AI_MODEL`, and `HUMAN_CONTACT_URL`.
+5. In Bash, load the variables and run the bot:
+
+   ```sh
+   set -a
+   . ./.env
+   set +a
+   desh-bot
+   ```
+
+The bot does not load `.env` automatically. Keep real credentials out of GitHub.
+
+Run the tests with `python -m unittest discover -s tests -v`.
+
+## Current scope and privacy
+
+- The selected language and chat context are kept in process memory only. They
+  are cleared when the bot restarts; `/clear` clears the current chat context.
+- No names, phone numbers, addresses, or message history are written to a
+  database. Telegram necessarily provides the bot with a Telegram user ID.
+- Messages are sent to the AI provider configured by the operator. Users are
+  reminded not to share sensitive details.
+- The bot is not a medical, mental-health, or emergency service. When immediate
+  danger is mentioned, its instructions encourage contacting local emergency
+  services and a trusted adult.
+- The human-contact button is only useful after `HUMAN_CONTACT_URL` is set.
+  Configure it with a public Telegram link, such as `https://t.me/your_username`.
+
+This is an early MVP foundation, not a substitute for a safeguarding review
+before inviting minors to use the bot.
